@@ -66,6 +66,9 @@ _++_ : ∀ {ℓ} {A : Set ℓ} → 𝕃 A → 𝕃 A → 𝕃 A
 []        ++ ys = ys
 (x :: xs) ++ ys = x :: (xs ++ ys)
 
+snoc : ∀{A : Set} → 𝕃 A → A → 𝕃 A
+snoc xs x = xs ++ [ x ]
+
 concat : ∀{ℓ}{A : Set ℓ} → 𝕃 (𝕃 A) → 𝕃 A
 concat [] = []
 concat (l :: ls) = l ++ concat ls
@@ -143,6 +146,10 @@ _longer_ : ∀{ℓ}{A : Set ℓ}(l1 l2 : 𝕃 A) → 𝔹
 
 _shorter_ : ∀{ℓ}{A : Set ℓ}(l1 l2 : 𝕃 A) → 𝔹
 x shorter y = y longer x
+
+-- this function returns the longer of the two lists.  
+longer-list : ∀{A : Set} → 𝕃 A → 𝕃 A → 𝕃 A
+longer-list xs ys = if (xs longer ys) then xs else ys 
 
 -- return tt iff all elements in the list satisfy the given predicate pred.
 list-all : ∀{ℓ}{A : Set ℓ}(pred : A → 𝔹)(l : 𝕃 A) → 𝔹
@@ -267,3 +274,37 @@ _::₁_ a (xs , ys) = a :: xs , ys
 
 _::₂_ : ∀{A B : Set} → B → 𝕃 A × 𝕃 B → 𝕃 A × 𝕃 B
 _::₂_ b (xs , ys) = xs , b :: ys
+
+sum : 𝕃 ℕ → ℕ
+sum = foldr _+_ 0
+
+Suffix : ∀{A : Set} → 𝕃 A → 𝕃 A → Set
+Suffix{A} a b = Σ (𝕃 A) (λ c → c ++ a ≡ b)
+
+----------------------------------------------------------------------
+-- association lists
+----------------------------------------------------------------------
+
+-- we would like to define these with map, but then I am running into
+-- what look like bugs in Agda where eta-expansions of fst are not equal to fst.
+dom : ∀{A B : Set} → 𝕃 (A × B) → 𝕃 A
+dom [] = []
+dom ((x , y) :: a) = x :: dom a
+
+ran : ∀{A B : Set} → 𝕃 (A × B) → 𝕃 B
+ran [] = []
+ran ((x , y) :: a) = y :: ran a
+
+invert : ∀{A : Set} → 𝕃 (A × A) → 𝕃 (A × A)
+invert [] = []
+invert ((x , y) :: a) = (y , x) :: invert a
+
+lookup : ∀{A B : Set} → (A → A → 𝔹) → 𝕃 (A × B) → A → maybe B
+lookup eq [] x = nothing
+lookup eq ((x' , y) :: a) x =
+  if (eq x x') then just y
+  else lookup eq a x 
+
+defined : ∀{A B : Set} → (A → A → 𝔹) → 𝕃 (A × B) → A → 𝔹
+defined eq a x = isJust (lookup eq a x)
+

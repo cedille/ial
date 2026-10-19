@@ -1,7 +1,7 @@
 {- This file describes properties of computable relations. -}
 
 open import bool
-open import bool-thms2
+open import bool-thms
 open import level
 open import eq
 open import product

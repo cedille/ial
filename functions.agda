@@ -10,6 +10,8 @@ _∘_ : ∀{ℓ ℓ' ℓ''}{A : Set ℓ}{B : Set ℓ'}{C : Set ℓ''} →
       (B → C) → (A → B) → (A → C)
 f ∘ g = λ x → f (g x)
 
+infixr 10 _∘_ 
+
 ∘-assoc : ∀{ℓ ℓ' ℓ'' ℓ'''}{A : Set ℓ}{B : Set ℓ'}{C : Set ℓ''}{D : Set ℓ'''}
            (f : C → D)(g : B → C)(h : A → B) → (f ∘ g) ∘ h ≡ f ∘ (g ∘ h)
 ∘-assoc f g h = refl
@@ -36,3 +38,13 @@ record Iso {ℓ₁ ℓ₂ : Level} (A : Set ℓ₁) (B : Set ℓ₂) : Set (ℓ�
    r-inv : B → A
    l-cancel : r-inv ∘ l-inv ≡ id
    r-cancel : l-inv ∘ r-inv ≡ id 
+
+record Monoid {A : Set} (_∘_ : A → A → A) (n : A) : Set₁ where
+ constructor isIso
+ field
+   lunit : ∀{a : A} → (n ∘ a) ≡ a
+   runit : ∀{a : A} → (a ∘ n) ≡ a   
+   assoc : ∀{a b c : A} → ((a ∘ b) ∘ c) ≡ (a ∘ (b ∘ c))   
+
+idempotent : ∀{A : Set} → (A → A → A) → Set
+idempotent{A} _∘_ = ∀{a : A} → a ∘ a ≡ a

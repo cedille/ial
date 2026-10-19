@@ -1,17 +1,21 @@
 module bool-thms2 where
 
 open import bool
+open import bool-relations
 open import eq
 open import negation
 open import product
 open import sum
 
-~-≡-tt : ∀{b : 𝔹} → ~ b ≡ tt → b ≡ ff
-~-≡-tt {ff} p = refl
-
 ff-imp : ∀ (b : 𝔹) → ff imp b ≡ tt
 ff-imp ff = refl
 ff-imp tt = refl
+
+imp-trans : ∀{a b c : 𝔹} → a imp b ≡ tt → b imp c ≡ tt → a imp c ≡ tt
+imp-trans {tt} {tt} {tt} refl refl = refl
+imp-trans {ff} {tt} {tt} refl refl = refl
+imp-trans {ff} {ff} {tt} refl refl = refl
+imp-trans {ff} {ff} {ff} refl refl = refl
 
 imp-tt : ∀ (b : 𝔹) → b imp tt ≡ tt
 imp-tt ff = refl
@@ -174,6 +178,8 @@ imp-same : ∀ (b : 𝔹) → b imp b ≡ tt
 imp-same ff = refl
 imp-same tt = refl
 
+imp-refl = imp-same
+
 imp-to-|| : ∀ (b1 b2 : 𝔹) → (b1 imp b2) ≡ (~ b1 || b2)
 imp-to-|| ff _ = refl
 imp-to-|| tt _ = refl
@@ -245,6 +251,10 @@ xor-≡ {tt} {ff} ()
 xor-≡ {ff} {tt} ()
 xor-≡ {ff} {ff} p = refl
 
+xor-~ : ∀{b : 𝔹} → b xor (~ b) ≡ tt
+xor-~{tt} = refl
+xor-~{ff} = refl
+
 -----------------------------------
 -- Theorems about nor, nand
 -----------------------------------
@@ -275,11 +285,25 @@ nand-comm tt ff = refl
 nand-comm ff tt = refl
 nand-comm ff ff = refl
 
-~-≡-ff : ∀{b : 𝔹} → b ≡ ff → ~ b ≡ tt
-~-≡-ff u rewrite u = refl
-
-~ff-≡ : ∀{b : 𝔹} → ~ b ≡ ff → b ≡ tt
-~ff-≡ {tt} e = refl
-
 contra : ¬ (ff ≡ tt)
 contra ()
+
+iff-refl : reflexive _iff_
+iff-refl{tt} = refl
+iff-refl{ff} = refl
+
+iff-symm : symmetric _iff_
+iff-symm {tt} {tt} refl = refl
+iff-symm {ff} {ff} refl = refl
+
+iff-trans : transitive _iff_
+iff-trans {tt} {tt} {tt} refl refl = refl
+iff-trans {ff} {ff} {ff} refl refl = refl
+
+iff-equiv : equivalence _iff_
+iff-equiv = (iff-refl , iff-trans) , iff-symm
+
+iff-computational-equality : computational-equality _iff_
+iff-computational-equality {tt} {tt} refl = refl
+iff-computational-equality {ff} {ff} refl = refl
+

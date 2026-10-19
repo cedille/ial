@@ -104,3 +104,10 @@ all𝕍 p v = allh𝕍 p v 0
 𝕍-to-string : ∀ {ℓ} {A : Set ℓ}{n : ℕ} → (f : A → string) → (separator : string) → 𝕍 A n → string
 𝕍-to-string f sep v = 𝕃-to-string f sep (𝕍-to-𝕃 v)
 
+-- return tt iff all elements in the 𝕍 satisfy the given predicate pred.
+𝕍-all : ∀{A : Set}{n : ℕ}(pred : A → 𝔹)(l : 𝕍 A n) → 𝔹
+𝕍-all pred [] = tt
+𝕍-all pred (x :: xs) = pred x && 𝕍-all pred xs
+::𝕍-injective : ∀{A : Set}{n : ℕ}{x y : A}{xs ys : 𝕍 A n} → 
+               x :: xs ≡ y :: ys → x ≡ y ∧ xs ≡ ys
+::𝕍-injective refl = refl , refl

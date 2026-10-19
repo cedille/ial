@@ -348,3 +348,48 @@ unique-++-disjoint {A} {eq} {x :: l1} {l2} u rewrite list-member-++ eq x l1 l2 =
   &&-intro {~ list-member eq x l2}
     (~||-elim2{list-member eq x l1} (&&-elim1 u))
     (unique-++-disjoint {A} {eq} {l1} {l2} (&&-elim2 u))
+
+disjoint-++-unique : ∀{A : Set}{eq : A → A → 𝔹}{l1 l2 : 𝕃 A} →
+                     disjoint eq l1 l2 ≡ tt →
+                     unique eq l1 ≡ tt →
+                     unique eq l2 ≡ tt →                      
+                     unique eq (l1 ++ l2) ≡ tt
+disjoint-++-unique {A} {eq} {[]} {l2} dj u1 u2 = u2
+disjoint-++-unique {A} {eq} {x :: l1} {l2} dj u1 u2
+  rewrite list-member-++ eq x l1 l2
+  | ~-≡-tt (&&-elim1{~ (list-member eq x l1)} u1) | &&-elim1 {~ (list-member eq x l2)} dj =
+  disjoint-++-unique{l1 = l1}{l2} (&&-elim2 dj) (&&-elim2 u1) u2
+
+member-out-pred : ∀{A : Set}{pred : A → 𝔹}{eq : A → A → 𝔹}{a : A}{x : 𝕃 A} →
+                  pred a ≡ ff →
+                  list-all pred x ≡ tt →
+                  (∀{b c} → pred c ≡ tt → eq b c ≡ tt → pred b ≡ tt) → 
+                  list-member eq a x ≡ ff
+member-out-pred {A} {pred} {eq} {a} {[]} pa px peq = refl
+member-out-pred {A} {pred} {eq} {a} {b :: x} pa px peq with keep (eq a b)
+member-out-pred {A} {pred} {eq} {a} {b :: x} pa px peq | tt , u rewrite peq{a}{b} (&&-elim1 px) u with pa
+member-out-pred {A} {pred} {eq} {a} {b :: x} pa px peq | tt , u | ()
+member-out-pred {A} {pred} {eq} {a} {b :: x} pa px peq | ff , u rewrite u =
+ member-out-pred {A} {pred} {eq} {a} {x} pa (&&-elim2 px) peq
+
+member-out-Pred : ∀{A : Set}{Pred : A → Set}{eq : A → A → 𝔹}{a : A}{x : 𝕃 A} →
+                  ¬ Pred a →
+                  all-pred Pred x →
+                  (∀{b c} → Pred c → eq b c ≡ tt → Pred b) → 
+                  list-member eq a x ≡ ff
+member-out-Pred {A} {pred} {eq} {a} {[]} pa px peq = refl
+member-out-Pred {A} {pred} {eq} {a} {b :: x} pa px peq with keep (eq a b)
+member-out-Pred {A} {pred} {eq} {a} {b :: x} pa (pb , px) peq | tt , u = ⊥-elim (pa (peq{a}{b} pb u)) 
+member-out-Pred {A} {pred} {eq} {a} {b :: x} pa (_ , px) peq | ff , u rewrite u =
+ member-out-Pred {A} {pred} {eq} {a} {x} pa px peq
+
+disjoint-Pred : ∀{A : Set}{Pred1 Pred2 : A → Set}{eq : A → A → 𝔹}{x y : 𝕃 A} →
+                  all-pred Pred1 x →
+                  all-pred Pred2 y →
+                  (∀{a} → Pred1 a → ¬ Pred2 a) →  
+                  (∀{b c} → Pred2 c → eq b c ≡ tt → Pred2 b) →  
+                  disjoint eq x y ≡ tt
+disjoint-Pred {A} {Pred1} {Pred2} {eq} {[]} {y} px py pp peq = refl
+disjoint-Pred {A} {Pred1} {Pred2} {eq} {a :: x} {y} (pa , px) py pp peq =
+ &&-intro {~ list-member eq a y} (~-≡-ff (member-out-Pred{A}{Pred2}{eq}{a}{y} (pp pa) py peq))
+    (disjoint-Pred {A} {Pred1} {Pred2} {eq} {x} {y} px py pp peq)

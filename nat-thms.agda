@@ -298,6 +298,9 @@ iszeromult (suc x) (suc y) p q = refl
 ... | inj₁ p' = <-trans{x} p' p2
 ... | inj₂ p' rewrite =ℕ-to-≡ {x} {y} p' = p2
 
+<-suc3 : ∀{x y : ℕ} → x < y ≡ tt → x < suc y ≡ tt
+<-suc3 {x}{y} u = <-trans {x} {y} {suc y} u (<-suc y)
+
 ≤-refl : ∀ (x : ℕ) → x ≤ x ≡ tt
 ≤-refl 0 = refl
 ≤-refl (suc x) = ≤-refl x
@@ -419,6 +422,15 @@ suc<<{n = n} p = <-trans{n} (<-suc n) p
 
 <-not-=ℕ' : ∀{x y : ℕ} → x < y ≡ tt → x =ℕ y ≡ ff
 <-not-=ℕ'{x}{y} p rewrite =ℕ-sym x y = <-not-=ℕ{x}{y} p
+
+=ℕ-<-ff : ∀{x y : ℕ} → x =ℕ y ≡ tt → x < y ≡ ff
+=ℕ-<-ff {zero} {zero} u = refl
+=ℕ-<-ff {suc x} {suc y} u = =ℕ-<-ff{x}{y} u
+
+<-≢ : ∀{x y : ℕ} → x < y ≡ tt → x ≢ y 
+<-≢{x}{y} lt refl with <-irrefl x 
+<-≢{x}{y} lt refl | p rewrite lt with p 
+<-≢{x}{y} lt refl | p | ()
 
 <-not-> : ∀{x y : ℕ} → x < y ≡ tt → y < x ≡ ff
 <-not->{0}{0} ()

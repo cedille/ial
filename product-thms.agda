@@ -22,6 +22,10 @@ eta-× {A = A}{B}{C}{h} ext = ext eta-×-aux
    eta-×-aux : ∀{a : Σ A (λ x → B)} → h (fst a , snd a) ≡ h a
    eta-×-aux {(a , b)} = refl
 
+surj-× : ∀{ℓ₁ ℓ₂}{A : Set ℓ₁}{B : Set ℓ₂}{p : A × B} →
+          fst p , snd p ≡ p
+surj-×{p = (a , b)} = refl
+
 eq-× : ∀{ℓ₁ ℓ₂}{A : Set ℓ₁}{B : Set ℓ₂}{a a' : A}{b b' : B}
   → a ≡ a'
   → b ≡ b'

@@ -51,6 +51,29 @@ foldr-append {l₁ = x :: l₁}{l₂}{a}
 invert𝕃 : ∀{ℓ}{A : Set ℓ}{t : A}{ts : 𝕃 A} → t :: ts ≢ []
 invert𝕃 ()
 
+invert++ : ∀{A : Set}{a : A}{x y z : 𝕃 A} →
+           x ≢ (z ++ a :: y) ++ x
+invert++ {A} {a} {x} {y} {z} eq with +≢ (length x) ((length y) + length z)
+invert++ {A} {a} {x} {y} {z} eq | p = p h
+ where h : length x ≡ length x + suc (length y + length z)
+       h with cong length eq 
+       h | q rewrite length-++ (z ++ (a :: y)) x
+                   | length-++ z (a :: y)
+                   | +comm ((length z) + suc (length y)) (length x)
+                   | +suc (length z) (length y)
+                   | +comm (length z) (length y) = q 
+
+invert++2 : ∀{A : Set}{a : A}{x y : 𝕃 A} →
+           x ≢ y ++ a :: x
+invert++2{A}{a}{x}{y} u with +≢ (length x) (length y)
+invert++2{A}{a}{x}{y} u | p = p h
+ where h : length x ≡ length x + suc (length y)
+       h with cong length u 
+       h | q rewrite length-++ y (a :: x)
+                   | +suc (length y) (length x)
+                   | +comm (length y) (length x)
+                   | sym (+suc (length x) (length y)) = q
+
 length-repeat : ∀{ℓ}{A : Set ℓ} (n : ℕ) (a : A) → length (repeat n a) ≡ n
 length-repeat 0 a = refl
 length-repeat (suc n) a rewrite length-repeat n a = refl
@@ -83,9 +106,29 @@ nreverse-++ : ∀{A : Set}(l1 l2 : 𝕃 A) → nreverse (l1 ++ l2) ≡ nreverse 
 nreverse-++ [] l2 rewrite ++[] (nreverse l2) = refl
 nreverse-++ (x :: l1) l2 rewrite nreverse-++ l1 l2 | ++-assoc (nreverse l2) (nreverse l1) [ x ] = refl
 
-=𝕃-refl : ∀{ℓ}{A : Set ℓ}{l1 : 𝕃 A} → (eq : A → A → 𝔹) → ((x y : A) → x ≡ y → eq x y ≡ tt) → =𝕃 eq l1 l1 ≡ tt
-=𝕃-refl{l1 = []} eq rise = refl
-=𝕃-refl{l1 = x :: xs} eq rise = &&-combo (rise x x refl) (=𝕃-refl{l1 = xs} eq rise)
+=𝕃-refl : ∀{ℓ}{A : Set ℓ} → (eq : A → A → 𝔹) → (reflexive eq) → reflexive (=𝕃 eq)
+=𝕃-refl eq rf {[]} = refl
+=𝕃-refl eq rf {x :: l} rewrite rf{x} = =𝕃-refl eq rf {l}
+
+=𝕃-trans : ∀{ℓ}{A : Set ℓ} → (eq : A → A → 𝔹) → transitive eq → transitive (=𝕃 eq)
+=𝕃-trans eq tr {[]} {[]} {[]} u1 u2 = refl
+=𝕃-trans eq tr {a :: l1} {b :: l2} {c :: l3} u1 u2
+ rewrite tr (&&-elim1 u1) (&&-elim1 u2) | =𝕃-trans eq tr {l1}{l2}{l3} (&&-elim2 u1) (&&-elim2 u2) = refl
+
+=𝕃-symm : ∀{ℓ}{A : Set ℓ} → (eq : A → A → 𝔹) → symmetric eq → symmetric (=𝕃 eq)
+=𝕃-symm eq sm {[]} {[]} u = refl
+=𝕃-symm eq sm {a :: l1} {b :: l2} u rewrite sm (&&-elim1 u) | =𝕃-symm eq sm {l1}{l2} (&&-elim2 u) = refl
+
+=𝕃-equiv : ∀{ℓ}{A : Set ℓ} → (eq : A → A → 𝔹) → equivalence eq → equivalence (=𝕃 eq)
+=𝕃-equiv eq ((rf , tr) , sm) =
+  ((λ{a} → =𝕃-refl eq rf {a}) , (λ{a} → =𝕃-trans eq tr {a})) , λ{a} → =𝕃-symm eq sm {a}
+
+=𝕃-computational-equality : ∀{ℓ}{A : Set ℓ} → (eq : A → A → 𝔹) →
+                            computational-equality eq →
+                            computational-equality (=𝕃 eq)
+=𝕃-computational-equality eq ceq {[]} {[]} u = refl
+=𝕃-computational-equality eq ceq {a :: l} {b :: l'} u
+ rewrite ceq{a}{b} (&&-elim1 u) | =𝕃-computational-equality eq ceq {l}{l'} (&&-elim2 u) = refl
 
 ≡𝕃-from-= : ∀{ℓ}{A : Set ℓ}{l1 l2 : 𝕃 A} → (eq : A → A → 𝔹) → ((x y : A) → eq x y ≡ tt → x ≡ y) → =𝕃 eq l1 l2 ≡ tt → l1 ≡ l2
 ≡𝕃-from-={l1 = []}{[]} eq drop p = refl
@@ -93,8 +136,8 @@ nreverse-++ (x :: l1) l2 rewrite nreverse-++ l1 l2 | ++-assoc (nreverse l2) (nre
 ≡𝕃-from-={l1 = []}{y :: ys} eq drop ()
 ≡𝕃-from-={l1 = x :: xs}{y :: ys} eq drop p rewrite ≡𝕃-from-={l1 = xs} eq drop (&&-snd{eq x y}{=𝕃 eq xs ys} p) |  drop x y (&&-fst p) = refl 
 
-=𝕃-from-≡ : ∀{ℓ}{A : Set ℓ}{l1 l2 : 𝕃 A} → (eq : A → A → 𝔹) → ((x y : A) → x ≡ y → eq x y ≡ tt) → l1 ≡ l2  → =𝕃 eq l1 l2 ≡ tt
-=𝕃-from-≡{l2 = l2} eq rise p rewrite p  = =𝕃-refl{l1 = l2} eq rise 
+=𝕃-from-≡ : ∀{ℓ}{A : Set ℓ}{l1 l2 : 𝕃 A} → (eq : A → A → 𝔹) → reflexive eq → l1 ≡ l2 → =𝕃 eq l1 l2 ≡ tt
+=𝕃-from-≡{l2 = l} eq rf refl = =𝕃-refl eq rf {l}
 
 multi++-assoc : ∀{ℓ}{A : Set ℓ} → (Ls : 𝕃 (𝕃 A)) → (l0 : 𝕃 A) → (foldr _++_ [] Ls) ++ l0 ≡ (foldr _++_ [] (Ls ++ [ l0 ]))
 multi++-assoc [] l' rewrite ++[] l' = refl
@@ -114,6 +157,29 @@ longer-trans [] l2 l3 () q
 longer-trans (x :: l1) [] l3 p ()
 longer-trans (x :: l1) (x₁ :: l2) [] p q = refl
 longer-trans (x :: l1) (x₁ :: l2) (x₂ :: l3) p q = longer-trans l1 l2 l3 p q
+
+length-longer : ∀{A : Set}{l1 l2 : 𝕃 A} →
+                l1 longer l2 ≡ tt →
+                length l1 > length l2 ≡ tt
+length-longer {A} {x :: l1} {[]} u = refl
+length-longer {A} {x :: l1} {x₁ :: l2} u = length-longer{A}{l1}{l2} u
+
+length-longer-ff : ∀{A : Set}{l1 l2 : 𝕃 A} →
+                l1 longer l2 ≡ ff →
+                length l1 > length l2 ≡ ff
+length-longer-ff {A} {[]} {[]} u = refl
+length-longer-ff {A} {[]} {x :: l2} u = refl
+length-longer-ff {A} {x :: l1} {x₁ :: l2} u = length-longer-ff{A}{l1}{l2} u
+
+length-longer-list : ∀{A : Set}{l1 l2 : 𝕃 A} →
+                     length (longer-list l1 l2) ≡ max (length l1) (length l2)
+length-longer-list{A}{l1}{l2} with keep (l1 longer l2)
+length-longer-list{A}{l1}{l2} | tt , eq rewrite eq | <-not->{length l2}{length l1} (length-longer{A}{l1}{l2} eq) = refl
+length-longer-list{A}{l1}{l2} | ff , eq rewrite eq with <ff{length l2} (length-longer-ff{A}{l1}{l2} eq)
+length-longer-list{A}{l1}{l2} | ff , eq | le with ||-elim{length l1 < length l2} le 
+length-longer-list{A}{l1}{l2} | ff , eq | le | inj₁ i rewrite i = refl
+length-longer-list{A}{l1}{l2} | ff , eq | le | inj₂ i rewrite =ℕ-<-ff{length l1} i rewrite =ℕ-to-≡{length l1} i = refl
+
 
 filter-idem : ∀{ℓ}{A : Set ℓ}(p : A → 𝔹)(l : 𝕃 A) →
               (filter p (filter p l)) ≡ (filter p l)
@@ -167,6 +233,20 @@ all-pred-append : ∀{X : Set}{f : X → Set}{l₁ l₂}
   → all-pred f (l₁ ++ l₂) ≡ ((all-pred f l₁) ∧ (all-pred f l₂))
 all-pred-append {l₁ = []} {l₂} p₁ p₂ = p₁
 all-pred-append {X}{f}{x :: l₁} {l₂} p₁ p₂ rewrite all-pred-append {X}{f}{l₁ = l₁} {l₂} p₁ p₂ = p₂ 
+
+all-pred-append2 : ∀{X : Set}{f : X → Set}{l1 l2 : 𝕃 X} → 
+                   all-pred f (l1 ++ l2) →
+                   (all-pred f l1) ∧ (all-pred f l2)
+all-pred-append2 {X} {f} {[]} {l2} u = triv , u
+all-pred-append2 {X} {f} {x :: l1} {l2} (u1 , u2) with all-pred-append2{X}{f}{l1}{l2} u2 
+all-pred-append2 {X} {f} {x :: l1} {l2} (u1 , u2) | d1 , d2 = (u1 , d1) , d2
+
+all-pred-append3 : ∀{X : Set}{f : X → Set}{l1 l2 : 𝕃 X} → 
+                   all-pred f l1 →
+                   all-pred f l2 → 
+                   all-pred f (l1 ++ l2)
+all-pred-append3 {X} {f} {[]} {l2} p1 p2 = p2
+all-pred-append3 {X} {f} {x :: l1} {l2} (q , p1) p2 = q , all-pred-append3 p1 p2
 
 map-proj-⊎₁ : ∀{ℓ ℓ'}{A : Set ℓ}{B : Set ℓ'} → (l : 𝕃 A) → 
                 proj-⊎₁ {A = A}{B} (map inj₁ l) ≡ l
@@ -544,3 +624,57 @@ fst-diagonal {A} {x :: xs} rewrite fst-diagonal{A}{xs} = refl
 snd-diagonal : ∀{A : Set}{xs : 𝕃 A} → map snd (diagonal xs) ≡ xs
 snd-diagonal {A} {[]} = refl
 snd-diagonal {A} {x :: xs} rewrite snd-diagonal{A}{xs} = refl
+
+++-different : ∀{A : Set}{l1 l2 : 𝕃 A}{a1 a2 : A}{x : 𝕃 A} →
+               a1 ≢ a2 → 
+               l1 ++ a1 :: x ≢ l2 ++ a2 :: x
+++-different {A} {l1} {l2} {a1} {a2} {x} neq eq with cong length eq
+++-different {A} {l1} {l2} {a1} {a2} {x} neq eq | u rewrite length-++ l1 (a1 :: x) | length-++ l2 (a2 :: x) =
+ h l1 l2 (+inj2 u) eq 
+ where h : ∀(l1 l2 : 𝕃 A) → length l1 ≡ length l2 → l1 ++ a1 :: x ≡ l2 ++ a2 :: x → ⊥
+       h [] [] leq refl = neq refl
+       h (b1 :: l1) (b2 :: l2) leq eq = h l1 l2 (suc-inj leq) (snd (::-injective eq))
+
+Suffix-:: : ∀{A : Set}{a : A}{x y : 𝕃 A} →
+            Suffix x y →
+            Suffix x (a :: y)
+Suffix-::{A}{a}{x}{y} (z , refl) = a :: z , refl
+
+Suffix-::-ff : ∀{A : Set}{a : A}{x : 𝕃 A} →
+            ¬ Suffix (a :: x) x 
+Suffix-::-ff{A}{a}{x} (y , u) = invert++2{A}{a}{x}{y} (sym u)
+
+Suffix-refl : ∀{A : Set}{x : 𝕃 A} →
+              Suffix x x
+Suffix-refl {A} {x} = [] , refl
+
+Suffix-different : ∀{A : Set}{x z : 𝕃 A}{a1 a2 : A} →
+                   a1 ≢ a2 → 
+                   Suffix (a1 :: x) z →
+                   Suffix (a2 :: x) z → 
+                   ⊥{lzero} 
+Suffix-different{A}{x}{z}{a1}{a2} neq (s1 , seq1) (s2 , seq2) rewrite sym seq1 =
+ ++-different {A} {s2} {s1} {a2} {a1} {x} (λ u → neq (sym u)) seq2
+
+Suffix-length : ∀{A : Set}{x y : 𝕃 A} →
+                Suffix x y → length x ≤ length y ≡ tt
+Suffix-length{A}{x}{y} (z , p) rewrite sym p | length-++ z x = ≤+2 (length z) (length x)
+
+all-pred-sub : ∀{A : Set}{P Q : A → Set}(l : 𝕃 A) →
+               (∀ (a : A) → (P a) → (Q a)) →
+               all-pred P l →
+               all-pred Q l 
+all-pred-sub {A} {P} {Q} [] pq ll = ll
+all-pred-sub {A} {P} {Q} (x :: l) pq (u , ll) = pq x u , all-pred-sub{A}{P}{Q} l pq ll
+
+open Monoid
+
+foldr-monoid : ∀{A : Set} 
+               {_∘_ : A → A → A} 
+               {n : A}
+               {l1 l2 : 𝕃 A} →
+               Monoid _∘_ n → 
+               foldr _∘_ n (l1 ++ l2) ≡ ((foldr _∘_ n l1) ∘ (foldr _∘_ n l2))
+foldr-monoid {A} {_∘_} {n} {[]} {l2} m rewrite lunit m {foldr _∘_ n l2} = refl
+foldr-monoid {A} {_∘_} {n} {x :: l1} {l2} m
+ rewrite foldr-monoid{A}{_∘_}{n}{l1}{l2} m | assoc m {x}{foldr _∘_ n l1}{foldr _∘_ n l2} = refl

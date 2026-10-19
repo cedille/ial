@@ -96,3 +96,12 @@ contrapos2{b1}{b2} u d with keep b1
 contrapos2{b1}{b2} u d | ff , p = p
 contrapos2{b1}{b2} u d | tt , p rewrite u p with d
 contrapos2{b1}{b2} u d | tt , p | ()
+
+~-≡-tt : ∀{b : 𝔹} → ~ b ≡ tt → b ≡ ff
+~-≡-tt {ff} p = refl
+
+~-≡-ff : ∀{b : 𝔹} → b ≡ ff → ~ b ≡ tt
+~-≡-ff u rewrite u = refl
+
+~ff-≡ : ∀{b : 𝔹} → ~ b ≡ ff → b ≡ tt
+~ff-≡ {tt} e = refl
